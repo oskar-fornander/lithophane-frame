@@ -69,6 +69,7 @@ def generate(
 
     # 1. Open image
     img = Image.open(image)
+    img_original = img
 
     def crop_to_aspect_ratio(img, target_ratio=aspect_ratio):
         width, height = img.size
@@ -111,12 +112,10 @@ def generate(
     # 3. Convert to grayscale 
     img = quantize_grayscale(img, levels)
 
-    # (Optional) Increase contrast automaticly to make the image clearer in plastic
-    img = ImageOps.autocontrast(img, cutoff=2)
-
 
     if typer.confirm("\nPreview image after processing before creating STL-file?", default=True):
-        img.show()
+        # img.show()
+        show_side_by_side(img_original, img)
     typer.confirm("Continue?", default=True, abort=True)
 
     # (Optional) Mirror vertically since y=0 in images is at top, while y=0 in 3D coordinate systems usually is at bottom
@@ -265,6 +264,32 @@ def generate(
     with open("triangles.json", "w") as f:
       json.dump(triangles, f)
 
+
+def show_side_by_side(original: Image.Image, processed: Image.Image) -> None:
+    width, height = 500, 500
+    img1 = original.convert("L")
+    img2 = processed.convert("L")
+    w1, h1 = img1.size
+    w2, h2 = img2.size
+    r1 = w1 / h1
+    r2 = w2 / h2
+
+    if r1 > 1:
+        img1 = img1.resize((width, int(height / r1)), Image.Resampling.NEAREST)
+    else:
+        img1 = img1.resize((int(width * r1), height), Image.Resampling.NEAREST)
+
+    if r2 > 1:
+        img2 = img2.resize((width, int(height / r2)), Image.Resampling.NEAREST)
+    else:
+        img2 = img2.resize((int(width * r2), height), Image.Resampling.NEAREST)
+
+    combined = Image.new("L", (width * 2, height))
+    w1, h1 = img1.size
+    w2, h2 = img2.size
+    combined.paste(img1, (int((width - w1) / 2), int((height - h1) / 2)))
+    combined.paste(img2, (width + int((width - w2) / 2), int((height - h2) / 2)))
+    combined.show(title="Original and processed images")
 
 
 def main():
