@@ -4,6 +4,7 @@
 import sys
 import typer
 from enum import Enum
+from pathlib import Path
 import numpy as np
 from stl import mesh
 from PIL import Image, ImageOps
@@ -15,8 +16,8 @@ class Orientation(str, Enum):
     portrait = 'portrait'
 
 def generate(
-    image: str = typer.Argument(..., help='Path to image file'),
-    output: str = typer.Option('lithophane.stl', '--output', '-o', help='Name on stl-file'),
+    image: Path = typer.Argument(..., exists=True, file_okay=True, dir_okay=False, readable=True, help='Path to image file'),
+    output: Path | None = typer.Option(None, '--output', '-o', dir_okay=False, writable=True, help='(Path and) name on generated stl-file. Default: <image_name>.stl in current folder.'),
     levels: int = typer.Option(9, '--levels', '-l', help='Number of grayscale levels of print'),
     orientation: Orientation = typer.Option(Orientation.landscape, '--orientation', '-o', help='Orientation of photo (landscape|portrait)'),
     ):
@@ -25,8 +26,17 @@ def generate(
     Specify the number of grayscale levels, each is 0.2mm thick, the thinnest is set to 0.4mm (two layers in print).
     """
 
-    # Aspect ratio: 16:9, turn portrait photos 90°
+    # Hanlde output file
+    if output is None:
+        output = Path(f"{image.stem}.stl")
+    if output.suffix.lower() != '.stl':
+        output = Path(f"{output.stem}.stl")
+    if output.exists():
+        typer.confirm(f"The file '{output}' already exists. Overwrite?", abort=True)
+    output.parent.mkdir(parents=True, exist_ok=True)
 
+
+    # Check levels
     if levels < 5:
         print(f"Too few grayscale-levels given ({levels})")
         return
@@ -34,14 +44,15 @@ def generate(
         print(f"Too many grayscale-levels given ({levels})")
         return
 
+    # Calculate dimensions
     width, height = 208, 117  # Set width and height of printed lithophane, in millimeters (16:9)
+    if orientation == Orientation.portrait:
+        width, height = height, width
     aspect_ratio = width / height
     resolution = 2  # Resolution is points per mm
     w, h = width * resolution, height * resolution  # Width and height in grid points (pixels in image)
-
     frame_width = 5  # Width of frame in mm
     m = frame_width * resolution  # Width of frame in points
-
 
     thickness_min, thickness_max = 0.4, 2.2  # Minimum and maximum thickness of 3D print in mm
     thickness_max = thickness_min + (levels - 1) * 0.2
@@ -51,14 +62,12 @@ def generate(
     thickness_frame *= resolution
 
 
+    print(f"Skapar '{output.resolve()}' från '{image.resolve()}' with {levels} levels of grayscale (thickness: 0.4-{0.2 + levels * 0.2}mm).")
 
     ## Import and process image
+
     # 1. Öppna bilden
-    # img = Image.open("images/e-f_redigerad.jpg")
-
-
-    print(f"Skapar {output} från {image} with {levels} levels of grayscale (thickness: 0.4-{0.2 + levels * 0.2}mm).")
-    return
+    img = Image.open(image)
 
     def crop_to_aspect_ratio(img, target_ratio=aspect_ratio):
         width, height = img.size
@@ -91,11 +100,6 @@ def generate(
         img.show()
         if input("Fortsätta? (J/N)").strip() not in 'JjYy':
             return
-
-    new_file_name = input("Ange filnamn på den stl-fil som skapas:").strip()
-    if '.' in new_file_name:
-        new_file_name = new_file_name[:new_file_name.find('.')]
-    new_file_name += '.stl'
 
 
     # 3. Skala ner bilden med bibehållna proportioner (t.ex. max 200x200 pixlar)
@@ -255,8 +259,8 @@ def generate(
     print(f"Beräknad volym:  {volym:.2f} mm³")  
 
     # 6. Spara till fil
-    model.save('prints/' + new_file_name)
-    print(f"Sparade 'prints/{new_file_name}'")
+    model.save(output)
+    print(f"Sparade '{output}'")
 
 
 
