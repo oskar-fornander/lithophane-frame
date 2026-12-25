@@ -1,0 +1,22 @@
+[project]
+name = "lithophane-generator"
+version = "0.1.0"
+description = "Generate a 3D-printable lithophane stl-file from image for the lithophane-frame"
+readme = "README.md"
+authors = [
+    { name = "Oskar Fornander", email = "ofdesignswe@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "numpy>=2.5.5",
+    "numpy-stl>=4.1.4",
+    "pillow>=13.0.0",
+    "typer>=0.29.5",
+]
+
+[project.scripts]
+lithophane-generator = "lithophane_generator:main"
+
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14.0"]
+build-backend = "uv_build"
