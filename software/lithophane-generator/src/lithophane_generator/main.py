@@ -3,15 +3,27 @@
 
 import sys
 import typer
+from enum import Enum
 import numpy as np
 from stl import mesh
 from PIL import Image, ImageOps
 import json
 
 
+class Orientation(str, Enum):
+    landscape = 'landscape'
+    portrait = 'portrait'
 
 
-def generate():
+def generate(
+    image_path: str = typer.Argument(..., help='Sökväg till bilden'),
+    output: str = typer.Option('lithophane.stl', '--output', '-o', help='Namn på stl-filen'),
+    thickness_min: float = typer.Option(0.4, '--thickness-min', help='Thickness of the lightest regions of the print, in mm'),
+    thickness_max: float = typer.Option(2.2, '--thickness-max', help='Thickness of the darkest regions of the print, in mm'),
+    orientation: Orientation = typer.Option(Orientation.landscape, '--orientation', '-o', help='Orientation of photo (landscape|portrait)'),
+    ):
+    """Create 3D-printable lithophane stl-file from image. Image must be in aspect-ratio 16:9 (or is cropped)."""
+    print(f"Skapar {output} från {image_path}...")
 
     # Aspect ratio: 16:9, turn portrait photos 90°
 
