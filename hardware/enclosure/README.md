@@ -30,8 +30,3 @@
 - One picture takes about 70g of filament
 
 
-## Script
-
-
-`uv run lithophane`
-
