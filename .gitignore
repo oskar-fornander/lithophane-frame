@@ -13,6 +13,8 @@ wheels/
 
 lithophanes
 *.json
+software/lithophane-generator/*.png
+software/lithophane-generator/*.jpg
 
 TODO.md
 
