@@ -19,6 +19,7 @@ def generate(
     image: Path = typer.Argument(..., exists=True, file_okay=True, dir_okay=False, readable=True, help='Path to image file'),
     output: Path | None = typer.Option(None, '--output', '-o', dir_okay=False, writable=True, help='(Path and) name on generated stl-file. Default: <image_name>.stl in current folder.'),
     levels: int = typer.Option(9, '--levels', '-l', help='Number of grayscale levels of print'),
+    normalize: bool = typer.Option(True, '--normalize', '-n', help='Normalize grayscale to range from 0 to 255'),
     orientation: Orientation = typer.Option(Orientation.landscape, '--orientation', '-o', help='Orientation of photo (landscape|portrait)'),
     ):
     """Create 3D-printable lithophane stl-file from image. 
@@ -37,7 +38,7 @@ def generate(
 
 
     # Check levels
-    if levels < 5:
+    if levels < 2:
         print(f"Too few grayscale-levels given ({levels})")
         return
     if levels > 20:
@@ -62,11 +63,11 @@ def generate(
     thickness_frame *= resolution
 
 
-    print(f"Skapar '{output.resolve()}' från '{image.resolve()}' with {levels} levels of grayscale (thickness: 0.4-{0.2 + levels * 0.2}mm).")
+    print(f"Create '{output.resolve().name}' från '{image.resolve().name}' with {levels} levels of grayscale (thickness: 0.4-{round(0.2 + levels * 0.2, 1)}mm).")
 
     ## Import and process image
 
-    # 1. Öppna bilden
+    # 1. Open image
     img = Image.open(image)
 
     def crop_to_aspect_ratio(img, target_ratio=aspect_ratio):
@@ -74,56 +75,56 @@ def generate(
         current_ratio = width / height
 
         if abs(current_ratio - target_ratio) < 0.01:
-            return img  # Redan rätt format!
+            return img  # Already correct format
 
         if current_ratio > target_ratio:
-            # Bilden är för bred -> kapa på sidorna
+            # Image is too wide -> cut the sides   
             new_width = int(height * target_ratio)
             left = (width - new_width) // 2
             box = (left, 0, left + new_width, height)
         else:
-            # Bilden är för hög -> kapa uppe och nere
+            # Image is too high -> cut top and bottom
             new_height = int(width / target_ratio)
             top = (height - new_height) // 2
             box = (0, top, width, top + new_height)
 
-        print(f"Info: Beskar bilden från {width}x{height} till {box[2]-box[0]}x{box[3]-box[1]}")
+        print(f"Cropped image from {width}x{height} to {box[2]-box[0]}x{box[3]-box[1]}")
         return img.crop(box)
+
+    def quantize_grayscale(img: Image.Image, levels: int) -> Image.Image:
+        # Convert to grayscale (0-255)
+        gray = img.convert("L") # ("L" = Luminance, values 0 to 255)
+        # Normalize grayscale to span from 0 to 255
+        if normalize:
+            gray = ImageOps.autocontrast(gray, cutoff=1)
+        # Create a table mapping 0-255 to desired number of equal levels
+        step = 255 / (levels - 1)
+        lut = [round(round(i / step) * step) for i in range(256)]
+        return gray.point(lut)
 
     img = crop_to_aspect_ratio(img, aspect_ratio)
 
-
-    # 2. Konvertera till gråskala ("L" = Luminance, värden 0 till 255)
-    img = img.convert("L")
-
-    if input("Förhandsgranska bilden efter beskärning till rätt format? (J/N)").strip() in 'JjYy':
-        img.show()
-        if input("Fortsätta? (J/N)").strip() not in 'JjYy':
-            return
-
-
-    # 3. Skala ner bilden med bibehållna proportioner (t.ex. max 200x200 pixlar)
-    # Resampling.LANCZOS ger skarpast resultat vid nedskalning
+    # 2. Scale down the image with kept aspect ratio 
+    # Resampling.LANCZOS gives the clearest rsult when down scaling
     img.thumbnail((w, h), Image.Resampling.LANCZOS)
 
-    # (Valfritt) Öka kontrasten automatiskt så bilden blir tydligare i plast
+    # 3. Convert to grayscale 
+    img = quantize_grayscale(img, levels)
+
+    # (Optional) Increase contrast automaticly to make the image clearer in plastic
     img = ImageOps.autocontrast(img, cutoff=2)
 
-    # (Valfritt) Spegelvänd vertikalt eftersom y=0 i bilder är högst upp,
-    # medan y=0 i 3D-koordinatsystem oftast är längst ner
+
+    if typer.confirm("\nPreview image after processing before creating STL-file?", default=True):
+        img.show()
+    typer.confirm("Continue?", default=True, abort=True)
+
+    # (Optional) Mirror vertically since y=0 in images is at top, while y=0 in 3D coordinate systems usually is at bottom
     img = ImageOps.flip(img)
 
-    # 4. Läs ut storlek och pixelvärden
+    # 4. Read size and pixel values
     w_, h_ = img.size
-    print(f"Bildens nya mått: {w_} x {h_} pixlar")
-
-    # # Hämta enskilt pixelvärde (0 = kolsvart, 255 = kritvitt)
-    # pixel_varde = img.getpixel((10, 20))  # (x, y)
-    # print(f"Ljusstyrka på (10, 20): {pixel_varde}")
-
-    # Skapa en matris på formen (rad, kolumn)
-    # pixel_matris = np.array(img)
-    # value = pixel_matris[y, x]
+    print(f"New dimensions of the image: {w_} x {h_} pixels")
 
     # Find min and max values in image to normalize values
     z_min, z_max = 255, 0
@@ -133,16 +134,13 @@ def generate(
             z_min = min(z_min, value)
             z_max = max(z_max, value)
 
-    # Beräkna alla z-värden för varje pixel
-    #z_matris = thickness_min + (1 - pixel_matris / 255.0) * (thickness_max - thickness_min)
+    # Calculate all z-values for each pixel
     z_values = [[0 for i in range(h)] for j in range(w)]
     for y in range(h):
         for x in range(w):
             value = img.getpixel((x, y))
             value = 1 - (value - z_min) / (z_max - z_min)  # maps to interval [0, 1]
             z_values[x][y] = thickness_min + value * (thickness_max - thickness_min)
-
-
 
     #print(z_matris)
     # print(z_min, z_max)
@@ -242,28 +240,28 @@ def generate(
 
 
 
-    # 2. Konvertera listan till en NumPy-array med formen (antal_trianglar, 3, 3)
+    # 2. Convert the list to a NumPy-array in the form of (number of triangles, 3, 3)
     vectors = np.array(triangles, dtype=np.float32)
 
-    # 3. Skapa STL-objektet med rätt storlek
+    # 3. Create the STL-object in the correct size
     model = mesh.Mesh(np.zeros(vectors.shape[0], dtype=mesh.Mesh.dtype))
 
-    # 4. Lägg in dina triangelkoordinater i modellen
+    # 4. Add triangle cooridnates in the model
     model.vectors = vectors
 
     model.vectors /= resolution  # Adjust for resolution
 
-    # 5. (Valfritt) Kontrollera egenskaper inför utskrift
-    volym, tyngdpunkt, _ = model.get_mass_properties()
-    print(f"Antal trianglar: {len(model.vectors)}")
-    print(f"Beräknad volym:  {volym:.2f} mm³")  
+    # 5. (Optional) Check properties before print
+    volume, point_of_mass, _ = model.get_mass_properties()
+    print(f"Number of triangles: {len(model.vectors)}")
+    print(f"Calculated volume:  {volume:.2f} mm³")  
 
-    # 6. Spara till fil
+    # 6. Save to file  
     model.save(output)
-    print(f"Sparade '{output}'")
+    print(f"Saved '{output}'")
 
 
-
+    # Debug:
     with open("triangles.json", "w") as f:
       json.dump(triangles, f)
 
@@ -273,7 +271,7 @@ def main():
     try:
         typer.run(generate)
     except Exception as e:
-        print(f"Ett fel inträffade: {e}")
+        print(f"An error occurred: {e}")
         sys.exit(1)
 
 
