@@ -261,8 +261,8 @@ def generate(
 
 
     # Debug:
-    with open("triangles.json", "w") as f:
-      json.dump(triangles, f)
+    # with open("triangles.json", "w") as f:
+    #   json.dump(triangles, f)
 
 
 def show_side_by_side(original: Image.Image, processed: Image.Image) -> None:
