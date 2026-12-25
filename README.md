@@ -1,4 +1,4 @@
-# Lithophane Frame (Litofaniram)
+# Lithophane Frame 
 
 *Oskar Fornander, 2026*
 
@@ -10,9 +10,8 @@ This is a project for making a lithophane frame or lightbox to show 3D-printed l
 Explore the hardware folder to see how you can build your own and run the code in the software folder to generate your own stl-files of lithophanes to 3D-print for this lithophane frame.
 
 
-
 ## Usage
-Use this tool to create 3D-printable lithophane stl-file from an image file. Image must be in aspect ratio 16:9, or it will be cropped. Specify the number of grayscale levels, each is 0.2mm thick, the thinnest (white) is set to 0.4mm (two layers in print). Specify path to image or use file in current folder.
+Use this tool to create 3D-printable lithophane stl-file from an image file. Image must be in aspect ratio 16:9, or it will be cropped, and the orientation is specified as landscape or portrait. Specify the number of grayscale levels, each is 0.2mm thick, the thinnest (white) is set to 0.4mm (two layers in print). Specify path to image or use file in current folder. The process halts to let you review the result before proceeding. Best result if you crop the image roughly before start.
 
 ```bash
 lithophane-generator path/to/image.jpg [options]
@@ -22,7 +21,7 @@ lithophane-generator --help
 ### options
 
 |option|short|description|
-|-|-|-|
+|---------------|---------------|---------------|
 |`--output`|`-o`|(Path and) name on generated stl-file. Defaults to same name as input image file in current folder.|
 ||||
 |`--levels`|`-l`|Number of grayscale levels of print.|
