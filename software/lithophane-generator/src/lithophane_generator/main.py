@@ -14,19 +14,25 @@ class Orientation(str, Enum):
     landscape = 'landscape'
     portrait = 'portrait'
 
-
 def generate(
-    image_path: str = typer.Argument(..., help='Sökväg till bilden'),
-    output: str = typer.Option('lithophane.stl', '--output', '-o', help='Namn på stl-filen'),
-    thickness_min: float = typer.Option(0.4, '--thickness-min', help='Thickness of the lightest regions of the print, in mm'),
-    thickness_max: float = typer.Option(2.2, '--thickness-max', help='Thickness of the darkest regions of the print, in mm'),
+    image: str = typer.Argument(..., help='Path to image file'),
+    output: str = typer.Option('lithophane.stl', '--output', '-o', help='Name on stl-file'),
+    levels: int = typer.Option(9, '--levels', '-l', help='Number of grayscale levels of print'),
     orientation: Orientation = typer.Option(Orientation.landscape, '--orientation', '-o', help='Orientation of photo (landscape|portrait)'),
     ):
-    """Create 3D-printable lithophane stl-file from image. Image must be in aspect-ratio 16:9 (or is cropped)."""
-    print(f"Skapar {output} från {image_path}...")
+    """Create 3D-printable lithophane stl-file from image. 
+    Image must be in aspect-ratio 16:9 (or is cropped).
+    Specify the number of grayscale levels, each is 0.2mm thick, the thinnest is set to 0.4mm (two layers in print).
+    """
 
     # Aspect ratio: 16:9, turn portrait photos 90°
 
+    if levels < 5:
+        print(f"Too few grayscale-levels given ({levels})")
+        return
+    if levels > 20:
+        print(f"Too many grayscale-levels given ({levels})")
+        return
 
     width, height = 208, 117  # Set width and height of printed lithophane, in millimeters (16:9)
     aspect_ratio = width / height
@@ -36,7 +42,9 @@ def generate(
     frame_width = 5  # Width of frame in mm
     m = frame_width * resolution  # Width of frame in points
 
+
     thickness_min, thickness_max = 0.4, 2.2  # Minimum and maximum thickness of 3D print in mm
+    thickness_max = thickness_min + (levels - 1) * 0.2
     thickness_frame = 5.0
     thickness_min *= resolution  # Compensate for resolution
     thickness_max *= resolution
@@ -46,8 +54,11 @@ def generate(
 
     ## Import and process image
     # 1. Öppna bilden
-    img = Image.open("images/e-f_redigerad.jpg")
+    # img = Image.open("images/e-f_redigerad.jpg")
 
+
+    print(f"Skapar {output} från {image} with {levels} levels of grayscale (thickness: 0.4-{0.2 + levels * 0.2}mm).")
+    return
 
     def crop_to_aspect_ratio(img, target_ratio=aspect_ratio):
         width, height = img.size
