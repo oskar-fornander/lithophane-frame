@@ -22,15 +22,17 @@ lithophane-generator --help
 
 |option|short|description|
 |---------------|---------------|---------------|
-|`--output`|`-o`|(Path and) name on generated stl-file. Defaults to same name as input image file in current folder.|
+|`--orientation`|`-o`|Orientation of target photo: landscape (default) or portrait.|
+||||
+|`--aspect-ratio`|`-r`|Set the aspect ratio for the printable image file: '4:3' (default), '16:9' or '1:1'.|
+||||
+|`--output`|`-f`|(Path and) name on generated stl-file. Defaults to same name as input image file in current folder.|
 ||||
 |`--levels`|`-l`|Number of grayscale levels of print.|
 ||||
 |`--normalize`|`-n`|Normalize greayscale to range from 0 to 255.|
 ||||
-|`--orientation`|`-o`|Orientation of target photo: landscape (default) or portrait.|
-||||
-|`--help`|`-h`|Show help.|
+|`--help`||Show help.|
 ||||
 
 
@@ -52,7 +54,6 @@ pipx install "git+https://github.com/oskar-fornander/lithophane-frame.git#subdir
 ### Local Development
 Clone the repository and install in editable mode:
 ```bash
-git clone https://github.com<DITT-ANVÄNDARNAMN>/<DITT-REPO>.git
 git clone https://github.com/oskar-fornander/lithophane-frame.git
 cd lithophane-frame/software/lithophane-generator
 uv tool install --editable .

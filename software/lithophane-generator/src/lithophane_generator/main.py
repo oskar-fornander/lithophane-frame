@@ -11,16 +11,24 @@ from PIL import Image, ImageOps
 import json
 
 
+WIDTH = 208  # Fixed width of the lithophane, only height varies with aspect ratio
+
 class Orientation(str, Enum):
     landscape = 'landscape'
     portrait = 'portrait'
 
+class AspectRatio(str, Enum):
+    ratio_4_3 = '4:3'
+    ratio_16_9 = '16:9'
+    ratio_1_1 = '1:1'
+
 def generate(
     image: Path = typer.Argument(..., exists=True, file_okay=True, dir_okay=False, readable=True, help='Path to image file'),
-    output: Path | None = typer.Option(None, '--output', '-o', dir_okay=False, writable=True, help='(Path and) name on generated stl-file. Default: <image_name>.stl in current folder.'),
+    orientation: Orientation = typer.Option(Orientation.landscape, '--orientation', '-o', help='Orientation of photo'),
+    desired_aspect_ratio: AspectRatio = typer.Option(AspectRatio.ratio_4_3, '--aspect-ratio', '-r', help="Set the aspect ratio for the printable image file"),
+    output: Path | None = typer.Option(None, '--output', '-f', dir_okay=False, writable=True, help='(Path and) name on generated stl-file. Default: <image_name>.stl in current folder.'),
     levels: int = typer.Option(9, '--levels', '-l', help='Number of grayscale levels of print'),
     normalize: bool = typer.Option(True, '--normalize', '-n', help='Normalize grayscale to range from 0 to 255'),
-    orientation: Orientation = typer.Option(Orientation.landscape, '--orientation', '-o', help='Orientation of photo (landscape|portrait)'),
     ):
     """Create 3D-printable lithophane stl-file from image. 
     Image must be in aspect-ratio 16:9 (or is cropped).
@@ -45,19 +53,31 @@ def generate(
         print(f"Too many grayscale-levels given ({levels})")
         return
 
+    # Set aspect ratio
+    print(desired_aspect_ratio)
+    aspect_ratio = 1
+    if desired_aspect_ratio == AspectRatio.ratio_4_3:
+        aspect_ratio = 4 / 3
+    elif desired_aspect_ratio == AspectRatio.ratio_16_9:
+        aspect_ratio = 16 / 9
+    elif desired_aspect_ratio == AspectRatio.ratio_1_1:
+        aspect_ratio = 1.0
+
     # Calculate dimensions
-    width, height = 208, 117  # Set width and height of printed lithophane, in millimeters (16:9)
+    width = WIDTH  # This value is fixed
+    height = int(width / aspect_ratio)  # Set width and height of printed lithophane, in millimeters (16:9)
     if orientation == Orientation.portrait:
-        width, height = height, width
-    aspect_ratio = width / height
+        width, height = height, width  # Swap values for width and height if portrait
+        aspect_ratio = 1 / aspect_ratio
+
+    thickness_min = 0.4  # Minimum and maximum thickness of 3D print in mm
+    thickness_max = thickness_min + (levels - 1) * 0.2
+    frame_width = 5  # Width of frame in mm. This value is fixed.
+    thickness_frame = 5.0  # This value is fixed.
+
     resolution = 2  # Resolution is points per mm
     w, h = width * resolution, height * resolution  # Width and height in grid points (pixels in image)
-    frame_width = 5  # Width of frame in mm
     m = frame_width * resolution  # Width of frame in points
-
-    thickness_min, thickness_max = 0.4, 2.2  # Minimum and maximum thickness of 3D print in mm
-    thickness_max = thickness_min + (levels - 1) * 0.2
-    thickness_frame = 5.0
     thickness_min *= resolution  # Compensate for resolution
     thickness_max *= resolution
     thickness_frame *= resolution
