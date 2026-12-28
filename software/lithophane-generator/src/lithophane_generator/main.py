@@ -31,7 +31,7 @@ def generate(
     normalize: bool = typer.Option(True, '--normalize', '-n', help='Normalize grayscale to range from 0 to 255'),
     ):
     """Create 3D-printable lithophane stl-file from image. 
-    Image must be in aspect-ratio 16:9 (or is cropped).
+    Image must be in the correct aspect-ratio, selected with --aspect-ratio and --orientation, (or is cropped).
     Specify the number of grayscale levels, each is 0.2mm thick, the thinnest is set to 0.4mm (two layers in print).
     """
 
@@ -65,7 +65,7 @@ def generate(
 
     # Calculate dimensions
     width = WIDTH  # This value is fixed
-    height = int(width / aspect_ratio)  # Set width and height of printed lithophane, in millimeters (16:9)
+    height = int(width / aspect_ratio)  # Set width and height of printed lithophane, in millimeters 
     if orientation == Orientation.portrait:
         width, height = height, width  # Swap values for width and height if portrait
         aspect_ratio = 1 / aspect_ratio

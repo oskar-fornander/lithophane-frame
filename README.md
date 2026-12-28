@@ -11,7 +11,7 @@ Explore the hardware folder to see how you can build your own and run the code i
 
 
 ## Usage
-Use this tool to create 3D-printable lithophane stl-file from an image file. Image must be in aspect ratio 16:9, or it will be cropped, and the orientation is specified as landscape or portrait. Specify the number of grayscale levels, each is 0.2mm thick, the thinnest (white) is set to 0.4mm (two layers in print). Specify path to image or use file in current folder. The process halts to let you review the result before proceeding. Best result if you crop the image roughly before start.
+Use this tool to create 3D-printable lithophane stl-file from an image file. Image must be in the correct aspect ratio set with --aspect-ratio or it will be cropped, and the orientation is specified as landscape or portrait. Specify the number of grayscale levels, each is 0.2mm thick, the thinnest (white) is set to 0.4mm (two layers in print). Specify path to image or use file in current folder. The process halts to let you review the result before proceeding. Best result if you crop the image roughly before start.
 
 ```bash
 lithophane-generator path/to/image.jpg [options]
