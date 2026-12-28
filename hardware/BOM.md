@@ -1,7 +1,7 @@
 # Bill of materials for building your own lithophane frame
 
 # 3D-printed parts
-- **box** (~150g)
+- **box** (~100g)
 - **frame** (~50g)
 - **backplate** (~100g) 
 
