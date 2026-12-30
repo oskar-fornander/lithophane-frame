@@ -11,7 +11,7 @@ How to assemble the lithophane frame.
 6. Put the backplate in place with glue
 7. Print and insert a lithophane image to see the result
 
-Gook luck!
+Good luck!
 
 Check out the images in [docs/photos](../docs/photos/) for more guidance.
 

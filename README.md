@@ -2,12 +2,12 @@
 
 *Oskar Fornander, 2026*
 
-**Under development ...**
-
-
 This is a project for making a lithophane frame or lightbox to show 3D-printed lithophanes generated from images. It comes in three sizes: 16:9, 4:3 and 1:1.
 
 Explore the hardware folder to see how you can build your own and run the code in the software folder to generate your own stl-files of lithophanes to 3D-print for this lithophane frame.
+
+Want to tweak the dimensions, port cutouts, or tolerances? This project is completely open-source under the MIT License:
+• **Edit in CAD**: Open the parametric [Onshape Source Document](https://cad.onshape.com/documents/cec7c338e3709ae85926368d/w/7eb4d09ee46c57606ac31223/e/b9d69005c55d55183907af4f?configuration=List_k3EXiqlNmNaaE0%3DDefault&renderMode=0&uiState=6b3544b0aee67b49109a211f) and click Make a copy to customize it using the built-in configuration menu.
 
 
 ## Usage
