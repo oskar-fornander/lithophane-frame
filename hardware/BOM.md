@@ -7,6 +7,9 @@
 
 *Box and frame are printed face down with fuzzy skin all around, and backplate on flat bed in dark filament.*
 
+**Tip:** You can view and make a copy to edit my [source document in Onshape](https://cad.onshape.com/documents/cec7c338e3709ae85926368d/w/7eb4d09ee46c57606ac31223/e/b9d69005c55d55183907af4f?configuration=List_k3EXiqlNmNaaE0%3DDefault&renderMode=0&uiState=6b3544b0aee67b49109a211f) for this design if you need to make some adjustments: 
+
+
 # 3D-printed lithophane images
 Images (in aspect ratio 16:9) are prepared with the script to generate a printable stl-file. See [README.md](../README.md) for installation and usage instructions.
 - **image** (~60g) printed on flat bed with 100% infill in white filament
